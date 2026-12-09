@@ -31,3 +31,6 @@ data/sentiment_result.json
 # OS files
 # ------------------------
 .DS_Store
+local.settings.json
+dist/
+.azurite/

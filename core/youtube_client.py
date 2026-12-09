@@ -4,12 +4,29 @@ from urllib.parse import urlparse, parse_qs
 API = "https://www.googleapis.com/youtube/v3"
 
 
+import logging
+
+log = logging.getLogger("sentiview")
+
+_FRIENDLY = {
+    "videoNotFound": "Video not found.",
+    "commentsDisabled": "Comments are turned off for this video.",
+    "quotaExceeded": "Sentiview has reached its daily YouTube limit. Please try again tomorrow.",
+    "forbidden": "YouTube did not allow access to this video's comments.",
+}
+
+
+class YouTubeError(RuntimeError):
+    """YouTube API refused the request (comments disabled, quota, bad key...)."""
+
+
 class YouTubeClient:
 
     def __init__(self, api_key):
         self.api_key = api_key
 
-    def extract_video_id(self, url):
+    @staticmethod
+    def extract_video_id(url):
         u = urlparse(url)
         if u.hostname and u.hostname.endswith("youtu.be"):
             return u.path.lstrip("/")
@@ -49,7 +66,11 @@ class YouTubeClient:
             r = requests.get(f"{API}/commentThreads", params=params, timeout=30).json()
 
             if "error" in r:
-                raise RuntimeError(r["error"].get("message", "YouTube API error"))
+                err = r["error"]
+                reason = (err.get("errors") or [{}])[0].get("reason")
+                log.warning("[youtube] API error reason=%s message=%s", reason, err.get("message"))
+                raise YouTubeError(_FRIENDLY.get(
+                    reason, "YouTube could not provide comments for this video."))
 
             for item in r.get("items", []):
                 top = item["snippet"]["topLevelComment"]["snippet"]

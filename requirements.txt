@@ -2,6 +2,6 @@ openai
 httpx
 requests
 python-dotenv
-fastapi
-uvicorn
 emoji
+azure-functions
+azure-data-tables
