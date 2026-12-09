@@ -3,7 +3,7 @@
 Sentiview analyzes the comments of a YouTube video with **Azure OpenAI** and reports
 Positive / Neutral / Negative percentages. It ships as:
 
-* a **Python backend** (FastAPI) that fetches and classifies comments, and
+* a **Python backend** that fetches and classifies comments - **Azure Functions** in production (queue worker + Table Storage, see `DEPLOY.md`) and a FastAPI server for local development, and
 * a **Chrome extension** that opens on any `youtube.com/watch` page, runs automatically and shows the report in a draggable, collapsible panel.
 
 It is built for **English, Hindi, Marathi, Hinglish and Roman-script Marathi** comments.
@@ -36,7 +36,12 @@ sentiview/
 ├── config/          settings.py
 ├── extension/       Chrome extension (manifest.json, content.js/css, background.js, icons/)
 ├── eval/            testset.csv, evaluate.py, make_testset.py, baseline.py
-├── server.py        FastAPI backend used by the extension
+├── function_app.py  Azure Functions app (HTTP + queue worker + daily purge)
+├── backend/         job logic (handlers.py) and state stores (store.py: memory / Azure Table Storage)
+├── tests/           backend tests
+├── scripts/         package_extension.py (build the store zip for your deployed API)
+├── DEPLOY.md        step-by-step Azure Functions deployment
+├── server.py        local FastAPI dev server (same logic, in-memory state)
 ├── main.py          CLI entry point
 └── config.env       secrets (NOT committed)
 ```
@@ -45,7 +50,7 @@ sentiview/
 
 ```bash
 python3 -m venv myenv && source myenv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements-local.txt     # local dev (adds FastAPI); production uses requirements.txt
 ```
 
 Create `config.env` in the project root (it is git-ignored):
@@ -71,7 +76,8 @@ Keys stay on the server — never put them in the extension.
 3. Open any YouTube video. The panel analyzes it automatically (about a minute for ~300 comments).
 
 Panel: drag the header to move it, **–** to collapse, **✕** to close; toggle **By comments / By likes**.
-The extension talks to `localhost:8000`; to share it, host the backend and change `API` in `extension/background.js` and `host_permissions` in `manifest.json`.
+In development the extension talks to `localhost:8000` (`extension/config.js`). To publish it, deploy the backend (`DEPLOY.md`) and build the store zip with
+`python scripts/package_extension.py --api-url https://<your-app>.azurewebsites.net`.
 
 ### Command line
 ```bash
@@ -115,5 +121,5 @@ python -m eval.evaluate --file eval/my_testset.csv
 ## Known limitations
 * Sarcasm, especially in romanized text, is still sometimes misread.
 * Only the top ~300 comments by relevance are analyzed; the result is an estimate.
-* Results are cached in memory and lost on server restart.
-* Backend runs locally; the extension needs it running.
+* Local dev server keeps state in memory (lost on restart); the Azure deployment stores jobs, cache (30 days) and rate-limit counters in Table Storage.
+* Rate limits are per anonymous install id plus a global daily cap - cost protection, not authentication.

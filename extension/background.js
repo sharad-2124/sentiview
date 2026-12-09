@@ -1,10 +1,22 @@
-const API = "http://localhost:8000";
+importScripts("config.js");   // defines API_BASE
 
 const SERVER_DOWN =
   "Sentiview is unavailable right now. Please try again in a moment.";
 
+// Anonymous per-install id: lets the server rate-limit fairly. Not a login.
+async function clientId() {
+  const { cid } = await chrome.storage.local.get("cid");
+  if (cid) return cid;
+  const fresh = crypto.randomUUID();
+  await chrome.storage.local.set({ cid: fresh });
+  return fresh;
+}
+
 async function call(path, method) {
-  const r = await fetch(`${API}${path}`, { method });
+  const r = await fetch(`${API_BASE}${path}`, {
+    method,
+    headers: { "X-Sentiview-Client": await clientId() },
+  });
   const body = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(body.detail || `Server error ${r.status}`);
   return body;
