@@ -1,309 +1,119 @@
-
 # 📊 Sentiview — AI-Powered YouTube Sentiment Analytics
 
-Sentiview is an end-to-end AI system that analyzes YouTube video comments using **Azure OpenAI (GPT-4o)** and produces structured sentiment insights.
+Sentiview analyzes the comments of a YouTube video with **Azure OpenAI** and reports
+Positive / Neutral / Negative percentages. It ships as:
 
-It automatically:
+* a **Python backend** (FastAPI) that fetches and classifies comments, and
+* a **Chrome extension** that opens on any `youtube.com/watch` page, runs automatically and shows the report in a draggable, collapsible panel.
 
-* Fetches all comments from a YouTube video
-* Cleans and preprocesses text
-* Batches comments for cost-efficient inference
-* Uses GPT-4o for sentiment classification
-* Aggregates results
-* Produces percentage-based analytics
+It is built for **English, Hindi, Marathi, Hinglish and Roman-script Marathi** comments.
 
-The system is designed with **production-style architecture**, including modular components, clean separation of concerns, and object-oriented design.
-
----
-
-## 🚀 Features
-
-✅ YouTube comment ingestion (YouTube Data API v3)
-
-✅ Emoji + noise removal
-
-✅ Batch GPT inference (cost optimized)
-
-✅ Robust JSON parsing
-
-✅ Sentiment aggregation
-
-✅ Percentage analytics
-
-✅ Modular class-based architecture
-
-✅ Azure OpenAI integration
-
-✅ Production-ready pipeline
-
-Sentiment categories:
-
-* Positive
-* Neutral
-* Negative
-
----
-
-## 🧠 High-Level Architecture
+## How it works
 
 ```
-YouTube Video
-     ↓
-YouTubeClient
-     ↓
-TextCleaner
-     ↓
-SentimentEngine (Azure GPT-4o)
-     ↓
-AnalyzerService
-     ↓
-sentiment_result.json
+YouTube video ─▶ YouTubeClient ─▶ TextCleaner ─▶ SentimentEngine (pass 1) ─▶ low confidence? ─▶ SentimentEngine (pass 2: review)
+                                                                                      │
+                                                         SentimentAnalyzerService ◀──┘ ─▶ JSON report
 ```
 
----
+1. **YouTubeClient** – top comments by relevance (plus inline replies and like counts), and the video's real total comment count.
+2. **TextCleaner** – strips URLs/@mentions, turns emoji into text (`❤️` → `[red heart]`) so their sentiment is kept, keeps short comments, removes duplicates.
+3. **SentimentEngine** – batches of 10 comments, numbered input, JSON-mode output (`id`, `sentiment`, `lang`, `confidence`). Validates the returned ids, retries with backoff, and splits a failing batch to isolate the bad comment.
+4. **Second pass** – comments under 0.7 confidence are re-classified with a prompt that writes a short reason before the label (optionally on a stronger deployment).
+5. **AnalyzerService** – aggregates counts, percentages, a likes-weighted view, language mix, average confidence and token usage.
 
-## 📁 Project Structure
+### What is measured
+Sentiment **toward the video, its speaker or its message** (not toward third parties):
+agreement with a critical video = Positive; anger at a politician that says nothing about the video = Neutral;
+spam / "first!" = `Irrelevant` (excluded from the percentages). Edit the rules in `core/prompts.py`.
+
+## Project structure
 
 ```
 sentiview/
-│
-├── core/
-│   ├── youtube_client.py     # YouTube API integration
-│   ├── sentiment_engine.py  # Azure GPT-4o wrapper
-│   ├── text_cleaner.py      # Emoji + noise removal
-│   └── prompts.py           # LLM system/user prompts
-│
-├── services/
-│   └── analyzer_service.py  # Batching + aggregation logic
-│
-├── config/
-│   └── settings.py          # Environment configuration
-│
-├── data/
-│   └── sentiment_result.json  # Generated output
-│
-├── main.py                  # Application entry point
-├── requirements.txt
-└── config.env               # Environment variables (NOT committed)
+├── core/            youtube_client.py, text_cleaner.py, sentiment_engine.py, prompts.py, usage.py
+├── services/        analyzer_service.py
+├── config/          settings.py
+├── extension/       Chrome extension (manifest.json, content.js/css, background.js, icons/)
+├── eval/            testset.csv, evaluate.py, make_testset.py, baseline.py
+├── server.py        FastAPI backend used by the extension
+├── main.py          CLI entry point
+└── config.env       secrets (NOT committed)
 ```
 
----
+## Setup
 
-## 🔐 Configuration
-
-Create a file named:
-
-```
-config.env
+```bash
+python3 -m venv myenv && source myenv/bin/activate
+pip install -r requirements.txt
 ```
 
-Place it in the project root:
-
-```
-sentiview/config.env
-```
-
-### Example `config.env`
+Create `config.env` in the project root (it is git-ignored):
 
 ```env
 AZURE_OPENAI_ENDPOINT=https://your-resource.openai.azure.com/
 AZURE_OPENAI_API_KEY=your_key_here
-AZURE_OPENAI_API_VERSION=2024-02-15-preview
-AZURE_OPENAI_MODEL_DEPLOYMENT_NAME=gpt-4o
-
+AZURE_OPENAI_API_VERSION=2025-04-01-preview
+AZURE_OPENAI_MODEL_DEPLOYMENT_NAME=your-deployment-name
+# optional: stronger deployment for the second-pass review
+AZURE_OPENAI_REVIEW_DEPLOYMENT_NAME=
 YOUTUBE_API_KEY=your_youtube_api_key
 ```
 
-⚠️ Never commit `config.env`.
+`AZURE_OPENAI_MODEL_DEPLOYMENT_NAME` is your Azure *deployment* name (any chat model deployed there, e.g. GPT-4o or GPT-5.1).
+Keys stay on the server — never put them in the extension.
 
-It is ignored via `.gitignore`.
+## Use it
 
----
+### Chrome extension
+1. Start the backend: `uvicorn server:app --port 8000`
+2. Open `chrome://extensions`, enable **Developer mode**, click **Load unpacked**, choose the `extension/` folder.
+3. Open any YouTube video. The panel analyzes it automatically (about a minute for ~300 comments).
 
-## 🛠 Installation
+Panel: drag the header to move it, **–** to collapse, **✕** to close; toggle **By comments / By likes**.
+The extension talks to `localhost:8000`; to share it, host the backend and change `API` in `extension/background.js` and `host_permissions` in `manifest.json`.
 
-### 1. Create virtual environment
-
+### Command line
 ```bash
-python3 -m venv myenv
-source myenv/bin/activate
+python main.py "https://www.youtube.com/watch?v=VIDEO_ID"   # also writes data/sentiment_result.json
 ```
 
----
-
-### 2. Install dependencies
-
-```bash
-pip install -r requirements.txt
-```
-
----
-
-## ▶️ Running the Application
-
-Open `main.py` and set your YouTube URL:
-
-```python
-VIDEO_URL = "https://www.youtube.com/watch?v=YOUR_VIDEO_ID"
-```
-
-Then run:
-
-```bash
-python main.py
-```
-
----
-
-## ✅ Output
-
-Results are printed to console and saved to:
-
-```
-data/sentiment_result.json
-```
-
-### Example:
-
+### Example output
 ```json
 {
-  "video_url": "...",
-  "total_comments": 214,
-  "sentiment_distribution": {
-    "Positive": 57.94,
-    "Neutral": 29.91,
-    "Negative": 12.15
-  },
-  "raw_counts": {
-    "Positive": 124,
-    "Neutral": 64,
-    "Negative": 26
-  }
+  "fetched": 300,
+  "video_total_comments": 364,
+  "analyzed": 269,
+  "irrelevant": 12,
+  "raw_counts": {"Positive": 165, "Neutral": 92, "Negative": 12},
+  "sentiment_distribution": {"Positive": 61.34, "Neutral": 34.2, "Negative": 4.46},
+  "weighted_distribution": {"Positive": 62.09, "Neutral": 33.55, "Negative": 4.36},
+  "languages": {"en": 92.57, "hinglish": 4.83, "other": 1.86, "hi": 0.74},
+  "avg_confidence": 0.924,
+  "token_usage": {"input_tokens": 30516, "output_tokens": 6266, "total_tokens": 36782, "api_calls": 31}
 }
 ```
 
----
-
-## 🧩 Core Components
-
-### YouTubeClient
-
-Fetches all comments from a video using YouTube Data API v3.
-
----
-
-### TextCleaner
-
-Removes emojis and short/noisy comments.
-
----
-
-### SentimentEngine
-
-Wraps Azure OpenAI GPT-4o and performs batch sentiment classification.
-
----
-
-### AnalyzerService
-
-Handles:
-
-* Chunking
-* Rate limiting
-* Aggregation
-* Percentage computation
-
----
-
-## 💡 Design Decisions
-
-### Why batching?
-
-Calling GPT once per comment is slow and expensive.
-
-Sentiview batches 20 comments per request for:
-
-* Lower cost
-* Faster execution
-* Reduced API overhead
-
----
-
-### Why strict JSON prompts?
-
-LLMs naturally return conversational output.
-
-Sentiview enforces:
-
-* JSON only
-* No markdown
-* No explanations
-
-This guarantees machine-readable responses.
-
----
-
-### Why robust JSON extraction?
-
-Even with strict prompts, LLMs may add whitespace or invisible characters.
-
-Sentiview safely extracts JSON using:
-
+## Token logging
+Each API call and each analysis is logged by the server:
 ```
-find("[") → find("]")
+[tokens] first-pass  10 comments | input=1320  output=209   total=1529
+[tokens] TOTAL (281 comments) | 31 API calls | input=30516 output=6266 total=36782
 ```
+A ~300-comment video uses roughly 35–40K tokens.
 
-This makes the pipeline production-safe.
+## Measuring accuracy
+```bash
+python -m eval.evaluate                # accuracy, per-class precision/recall/F1, per-language, confusion matrix
+python -m eval.evaluate --baseline     # the original 3-line prompt, for comparison
+python -m eval.make_testset URL1 URL2  # draft labels from real comments for you to correct by hand
+python -m eval.evaluate --file eval/my_testset.csv
+```
+`eval/testset.csv` is a small (46-row) hand-written seed set — a rough signal only
+(80.4% → 95.7% accuracy vs. the original prompt on it). Build a larger set from your own videos before trusting the numbers.
 
----
-
-## 📈 Performance
-
-Typical pipeline:
-
-* ~200 comments
-* ~11 GPT calls
-* ~20–30 seconds runtime (depending on network)
-
----
-
-## 🔒 Security
-
-* API keys stored only in `config.env`
-* Secrets excluded via `.gitignore`
-* No credentials committed to Git
-
----
-
-## 🛣 Roadmap (Optional Enhancements)
-
-Future upgrades:
-
-* FastAPI REST endpoint
-* Async batching (5–10× faster)
-* Token cost estimator
-* React dashboard
-* Chart visualization
-* Azure Blob Storage
-* Azure Functions deployment
-* Per-comment sentiment export
-
----
-
-## ⭐ Project Name
-
-**Sentiview — AI Powered YouTube Sentiment Analytics**
-
----
-
-## 🏁 Summary
-
-Sentiview is a complete AI analytics backend demonstrating:
-
-* Real API ingestion
-* Large language model batching
-* Robust parsing
-* Aggregation logic
-* Clean architecture
-
-This mirrors how real-world NLP analytics systems are built.
+## Known limitations
+* Sarcasm, especially in romanized text, is still sometimes misread.
+* Only the top ~300 comments by relevance are analyzed; the result is an estimate.
+* Results are cached in memory and lost on server restart.
+* Backend runs locally; the extension needs it running.
