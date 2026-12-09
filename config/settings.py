@@ -17,9 +17,11 @@ class Settings:
 
     YOUTUBE_API_KEY = os.getenv("YOUTUBE_API_KEY")
 
-    BATCH_SIZE = 10            # smaller batches are more accurate
+    # Bigger batches = fewer calls and tokens (the fixed prompt is resent per call).
+    # Measured on 281 real comments: 10 -> 36.9K tokens, 15 -> 28.5K, 20 -> 26.3K.
+    BATCH_SIZE = int(os.getenv("SENTIVIEW_BATCH_SIZE", "15"))
     REVIEW_BATCH_SIZE = 5
     LOW_CONFIDENCE = 0.7       # below this -> second-pass review
     MAX_RETRIES = 4
     SEED = 42
-    SLEEP_SECONDS = 0.5
+    MAX_WORKERS = int(os.getenv("SENTIVIEW_MAX_WORKERS", "5"))  # parallel Azure calls

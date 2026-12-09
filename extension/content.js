@@ -36,6 +36,7 @@
     // Buttons via delegation (header is re-rendered on every update)
     el.addEventListener("click", (e) => {
       if (e.target.closest(".sv-close")) el.remove();
+      if (e.target.closest(".sv-retry")) { currentVideo = null; run(); }
       const tab = e.target.closest(".sv-tab");
       if (tab) { mode = tab.dataset.mode; if (lastData) render(lastData); }
       if (e.target.closest(".sv-collapse")) {
@@ -109,7 +110,43 @@
       Estimate · avg confidence ${Math.round((d.avg_confidence || 0) * 100)}%</div>`);
   }
 
-  function run() {
+  function showProgress(pr) {
+    const labels = {
+      fetching: "Fetching comments…",
+      analyzing: `Analyzing ${pr.done} / ${pr.total} comments`,
+      rechecking: "Re-checking uncertain comments…",
+    };
+    const pct = pr.total ? Math.round((100 * pr.done) / pr.total) : 0;
+    const text = labels[pr.stage] || "Working…";
+    const fill = panel().querySelector(".sv-prog-fill");
+    if (fill) {                       // update in place, no flicker
+      fill.style.width = pct + "%";
+      panel().querySelector(".sv-prog-text").textContent = text;
+    } else {
+      frame(`<div class="sv-msg"><div class="sv-prog-text">${text}</div>
+        <div class="sv-bar sv-prog"><div class="sv-prog-fill" style="width:${pct}%;background:#cc0000"></div></div></div>`);
+    }
+  }
+
+  const RELOAD_MSG = "Sentiview was updated. Please refresh this page.";
+
+  // After the extension is reloaded/updated, this orphaned script can no longer
+  // reach it; chrome.runtime.sendMessage then throws "Extension context invalidated".
+  function send(msg) {
+    return new Promise((resolve) => {
+      try {
+        if (!chrome.runtime?.id) return resolve({ ok: false, error: RELOAD_MSG, fatal: true });
+        chrome.runtime.sendMessage(msg, (res) =>
+          resolve(chrome.runtime.lastError || !res
+            ? { ok: false, error: chrome.runtime.lastError?.message || "No response" }
+            : res));
+      } catch (_) {
+        resolve({ ok: false, error: RELOAD_MSG, fatal: true });
+      }
+    });
+  }
+
+  async function run() {
     if (location.pathname !== "/watch") {
       currentVideo = null;
       return remove();
@@ -118,14 +155,25 @@
     if (!id || id === currentVideo) return;
     currentVideo = id;
 
-    frame(`<div class="sv-msg">Analyzing comments…<br>(takes about a minute)</div>`);
-    chrome.runtime.sendMessage({ type: "analyze", url: location.href }, (res) => {
-      if (id !== currentVideo) return; // user navigated away
-      if (chrome.runtime.lastError || !res) {
-        return frame(`<div class="sv-msg sv-err">${chrome.runtime.lastError?.message || "No response"}</div>`);
-      }
-      res.ok ? render(res.data) : frame(`<div class="sv-msg sv-err">${res.error}</div>`);
-    });
+    showProgress({ stage: "fetching", done: 0, total: 0 });
+    const fail = (msg, fatal) =>
+      frame(`<div class="sv-msg sv-err">${msg}</div>${fatal ? "" : '<div class="sv-retry">Retry</div>'}`);
+
+    const start = await send({ type: "start", url: location.href });
+    if (id !== currentVideo) return;
+    if (!start.ok) return fail(start.error, start.fatal);
+
+    const jobId = start.data.job_id;
+    while (id === currentVideo) {      // stops if the user navigates away
+      const st = await send({ type: "status", id: jobId });
+      if (id !== currentVideo) return;
+      if (!st.ok) return fail(st.error, st.fatal);
+      const job = st.data;
+      if (job.status === "done") return render(job.result);
+      if (job.status === "error") return fail(job.error);
+      showProgress(job.progress);
+      await new Promise((r) => setTimeout(r, 700));
+    }
   }
 
   // YouTube is a single-page app: this event fires on every in-site navigation.

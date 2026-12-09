@@ -70,11 +70,14 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--file", default="eval/testset.csv")
     ap.add_argument("--baseline", action="store_true")
+    ap.add_argument("--batch-size", type=int, help="override BATCH_SIZE to compare")
     a = ap.parse_args()
     logging.basicConfig(level=logging.WARNING)
 
     rows = load(a.file)
     settings = Settings()
+    if a.batch_size:
+        settings.BATCH_SIZE = a.batch_size
     engine = SentimentEngine(settings)
     texts = [TextCleaner.normalize(r["text"]) or r["text"] for r in rows]
 
@@ -89,7 +92,8 @@ def main():
         preds = [r["sentiment"] for r in results]
         report(rows, preds, f"NEW PIPELINE (rechecked {rechecked} low-confidence comments)")
         t = usage.summary()
-        print(f"\nTokens: input={t['input_tokens']} output={t['output_tokens']} "
+        print(f"\nBatch size {settings.BATCH_SIZE} | Tokens: input={t['input_tokens']} "
+              f"(cached={t['cached_input_tokens']}) output={t['output_tokens']} "
               f"total={t['total_tokens']} over {t['api_calls']} API calls")
 
 

@@ -13,16 +13,21 @@ Understand slang, spelling variations, code-mixing and emoji tags like [red hear
 
 WHAT TO MEASURE
 Classify the commenter's sentiment toward THE VIDEO, ITS SPEAKER OR ITS MESSAGE.
-- Agreement with, praise for, or thanks to the video/speaker = Positive, even when the
-  message itself is critical of a politician, company or government.
-- Disagreement, insults to the speaker, calling the video false/boring/biased/useless = Negative.
-- Anger aimed only at a third party (politician, party, company) that says nothing about
-  the video or speaker = Neutral.
-- Factual comments, questions, requests, or a mix of praise and criticism with no clear lean = Neutral.
-- Spam, ads, self-promotion, "first!", "who is watching in 2025", links, or text unrelated to
-  the video = Irrelevant.
+Comments are often written straight to the speaker ("you", "tumhi", "tum", "aapan") or about
+the speaker's honesty, loyalty, motives or future. That counts as sentiment toward the speaker:
+- Positive: praise, trust, thanks, good wishes, support, encouragement, agreement with the message.
+- Negative: criticism, insults, mockery, distrust, accusing the speaker of opportunism, lying,
+  confusion or betrayal, predicting their failure, warnings or threats ("we won't vote for you",
+  "your party is finished", "stop fooling people"), or calling the video false/boring/biased/useless.
+  Short blunt remarks addressed to the speaker ("enough now", "disgrace") are Negative.
+- Neutral: no evaluative stance - questions, requests, facts, predictions or neutral advice, or
+  anger aimed ONLY at someone else (a third party not being interviewed) with nothing said about
+  the speaker or video. Mixed praise and criticism with no clear lean is Neutral too.
+  Do NOT choose Neutral just because the comment is short, political or in Marathi/Hindi.
+- Irrelevant: spam, ads, self-promotion, "first!", links, gibberish or unintelligible text,
+  or text unrelated to the video.
 - Sarcasm: label the intended meaning (sarcastic praise = Negative).
-- If unsure between two labels, choose Neutral and give a low confidence.
+- If a comment could genuinely be read either way, choose Neutral with a low confidence.
 
 SLANG HINTS
 bakwas/faltu/bekar = nonsense/useless (negative); mast/zakaas/bhari/lajawab/ek number = great (positive);
@@ -39,6 +44,11 @@ EXAMPLES (text -> sentiment, lang)
 "Great topic but the audio is terrible" -> Neutral, en
 "इस सरकार ने किसानों को धोखा दिया" (no comment on the video itself) -> Neutral, hi
 "Sahi bola sir, yahi sach hai, sabko sunna chahiye" -> Positive, hinglish
+"You keep making promises and never deliver anything" -> Negative, en
+"तुम्ही फक्त भाषणं देता, प्रत्यक्षात काम शून्य, आता आमचा विश्वास संपला" -> Negative, mr
+"Tum sirf bhashan dete ho, kaam kuch nahi, ab vote nahi milega" -> Negative, hinglish
+"Tumhi satta sathi kahihi karal, amhala sagla mahit aahe" -> Negative, mr-roman
+"Aapka bhavishya ujjwal hai, aise hi mehnat karte rahiye" -> Positive, hinglish
 "Subscribe to my channel for free gifts" -> Irrelevant, en
 "First!" -> Irrelevant, en
 "Video thik hai, kuch points chhan hote, kahi borring" -> Neutral, hinglish
