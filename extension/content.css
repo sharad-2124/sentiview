@@ -25,3 +25,7 @@
 #sentiview-panel .sv-tab { flex:1; text-align:center; padding:3px 0; border-radius:12px; cursor:pointer; font-size:12px; background:rgba(128,128,128,.18); }
 #sentiview-panel .sv-tab.on { background:#cc0000; color:#fff; }
 #sentiview-panel .sv-langs { font-size:12px; margin:6px 0 2px; opacity:.85; }
+#sentiview-panel .sv-prog { height:6px; margin-top:8px; }
+#sentiview-panel .sv-prog-fill { transition:width .4s ease; }
+#sentiview-panel .sv-retry { display:inline-block; margin-top:6px; padding:4px 14px; border-radius:14px; background:#cc0000; color:#fff; cursor:pointer; font-size:12px; }
+#sentiview-panel .sv-retry:hover { background:#a80000; }
