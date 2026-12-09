@@ -1,0 +1,27 @@
+#sentiview-panel {
+  position: fixed; top: 70px; right: 16px; z-index: 99999; width: 270px;
+  background: #fff; color: #111; border-radius: 12px; font: 13px/1.4 Roboto, Arial, sans-serif;
+  box-shadow: 0 4px 18px rgba(0,0,0,.28); overflow: hidden;
+}
+@media (prefers-color-scheme: dark) {
+  html[dark] #sentiview-panel { background: #212121; color: #f1f1f1; }
+}
+#sentiview-panel .sv-head { display:flex; justify-content:space-between; align-items:center; padding:10px 14px; background:#cc0000; color:#fff; font-size:14px; cursor:grab; user-select:none; touch-action:none; }
+#sentiview-panel.sv-dragging .sv-head { cursor:grabbing; }
+#sentiview-panel.sv-dragging { opacity:.92; }
+#sentiview-panel .sv-btn { cursor:pointer; display:inline-block; width:22px; text-align:center; border-radius:4px; }
+#sentiview-panel .sv-btn:hover { background:rgba(255,255,255,.25); }
+#sentiview-panel.sv-collapsed .sv-body { display:none; }
+#sentiview-panel.sv-collapsed { width:200px; }
+#sentiview-panel .sv-body { padding:12px 14px; }
+#sentiview-panel .sv-row { margin-bottom:10px; }
+#sentiview-panel .sv-label { display:flex; justify-content:space-between; margin-bottom:3px; }
+#sentiview-panel .sv-bar { height:8px; background:rgba(128,128,128,.25); border-radius:4px; overflow:hidden; }
+#sentiview-panel .sv-bar div { height:100%; }
+#sentiview-panel .sv-foot { font-size:11px; opacity:.7; margin-top:4px; }
+#sentiview-panel .sv-msg { padding:6px 0; }
+#sentiview-panel .sv-err { color:#d9483b; }
+#sentiview-panel .sv-tabs { display:flex; gap:6px; margin-bottom:10px; }
+#sentiview-panel .sv-tab { flex:1; text-align:center; padding:3px 0; border-radius:12px; cursor:pointer; font-size:12px; background:rgba(128,128,128,.18); }
+#sentiview-panel .sv-tab.on { background:#cc0000; color:#fff; }
+#sentiview-panel .sv-langs { font-size:12px; margin:6px 0 2px; opacity:.85; }

@@ -2,3 +2,6 @@ openai
 httpx
 requests
 python-dotenv
+fastapi
+uvicorn
+emoji

@@ -9,8 +9,17 @@ class Settings:
     AZURE_OPENAI_API_KEY = os.getenv("AZURE_OPENAI_API_KEY")
     AZURE_OPENAI_API_VERSION = os.getenv("AZURE_OPENAI_API_VERSION")
     AZURE_OPENAI_MODEL = os.getenv("AZURE_OPENAI_MODEL_DEPLOYMENT_NAME")
+    # Optional: a stronger deployment for the second-pass re-check of
+    # low-confidence comments. Falls back to the main deployment.
+    AZURE_OPENAI_REVIEW_MODEL = (
+        os.getenv("AZURE_OPENAI_REVIEW_DEPLOYMENT_NAME") or AZURE_OPENAI_MODEL
+    )
 
     YOUTUBE_API_KEY = os.getenv("YOUTUBE_API_KEY")
 
-    BATCH_SIZE = 20
-    SLEEP_SECONDS = 1
+    BATCH_SIZE = 10            # smaller batches are more accurate
+    REVIEW_BATCH_SIZE = 5
+    LOW_CONFIDENCE = 0.7       # below this -> second-pass review
+    MAX_RETRIES = 4
+    SEED = 42
+    SLEEP_SECONDS = 0.5
