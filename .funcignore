@@ -17,3 +17,8 @@ main.py
 README.md
 DEPLOY.md
 requirements-local.txt
+
+# Additional deployment exclusions
+.github/
+**/__pycache__/
+**/*.pyc
