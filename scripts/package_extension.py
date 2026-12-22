@@ -24,10 +24,21 @@ def main():
     ap.add_argument("--version", help="override manifest version, e.g. 1.0.1")
     a = ap.parse_args()
 
+    if a.api_url.startswith("[") or "](" in a.api_url or ")" in a.api_url:
+        sys.exit("Invalid API URL: provide a plain HTTPS URL without Markdown formatting.")
+
     u = urlparse(a.api_url)
-    if u.scheme != "https" or not u.netloc:
-        sys.exit("--api-url must be an https:// URL")
-    base = f"https://{u.netloc}"
+    if (
+        u.scheme != "https"
+        or not u.netloc
+        or u.path not in ("", "/")
+        or u.query
+        or u.fragment
+        or u.username
+        or u.password
+    ):
+        sys.exit("--api-url must be a plain HTTPS base URL.")
+    base = "https://" + u.netloc
 
     manifest = json.loads((SRC / "manifest.json").read_text())
     manifest["host_permissions"] = [f"{base}/*"]
